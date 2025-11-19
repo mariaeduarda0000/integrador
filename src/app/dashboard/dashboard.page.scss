@@ -1,0 +1,43 @@
+.water-background {
+  background: linear-gradient(180deg, #dff3ff, #b8e7ff);
+}
+
+.glass-card {
+  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  padding: 12px;
+  margin-bottom: 20px;
+}
+
+.cards-container {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.info-card {
+  flex: 1;
+  padding: 16px;
+  text-align: center;
+  background: linear-gradient(135deg, #2a93ff88, #1c70d888);
+  color: #fff;
+  border-radius: 18px;
+}
+
+.chart-card {
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.registro-card {
+  padding: 12px;
+  border-radius: 16px;
+}
+
+@media (max-width: 600px) {
+  .cards-container {
+    flex-direction: column;
+  }
+}

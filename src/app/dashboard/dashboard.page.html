@@ -1,0 +1,36 @@
+<ion-content class="water-background ion-padding">
+
+  <!-- DATA PICKER -->
+  <ion-card class="glass-card">
+    <ion-item lines="none">
+      <ion-label>Selecionar data</ion-label>
+      <input type="date" [(ngModel)]="dataSelecionada" (change)="filtrarPorData()"/>
+    </ion-item>
+  </ion-card>
+
+  <!-- CARDS DO DIA -->
+  <div class="cards-container">
+    <ion-card class="info-card">
+      <h2>Alcalinidade</h2>
+      <p>{{ ultimo?.alcalinidade || '--' }} ppm</p>
+    </ion-card>
+
+    <ion-card class="info-card">
+      <h2>Resíduos</h2>
+      <p>{{ ultimo?.residuos || '--' }} mg/L</p>
+    </ion-card>
+  </div>
+
+  <!-- GRAFICO -->
+  <ion-card class="glass-card chart-card">
+    <canvas #graficoCanvas></canvas>
+  </ion-card>
+
+  <!-- LISTA DE REGISTROS -->
+  <ion-card *ngFor="let item of dados" class="registro-card">
+    <p><strong>Alcalinidade:</strong> {{ item.alcalinidade }}</p>
+    <p><strong>Resíduos:</strong> {{ item.residuos }}</p>
+    <p><strong>Horário:</strong> {{ item.timestamp | date:'dd/MM HH:mm' }}</p>
+  </ion-card>
+
+</ion-content>
