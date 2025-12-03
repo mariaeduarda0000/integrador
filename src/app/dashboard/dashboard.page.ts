@@ -1,181 +1,252 @@
-import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
-import { Api } from '../api';
-import { Chart, registerables } from 'chart.js';
+import { Component, OnInit, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http'; 
+import { Chart, registerables, ChartConfiguration } from 'chart.js';
 
 Chart.register(...registerables);
+
+interface RegistroAgua {
+  id: number;
+  PH: number;
+  timestamp: string; 
+  timestampConvertido: Date;
+}
 
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
-  standalone: false
+  standalone: false 
 })
-export class DashboardPage implements OnInit {
-  @ViewChild('graficoCanvas') graficoCanvas!: ElementRef;
+export class DashboardPage implements OnInit, AfterViewInit {
+  @ViewChild('graficoCanvas') private graficoCanvas!: ElementRef;
   
-  dados: any[] = [];
-  ultimo: any = null;
-  dataSelecionada = '';
-  chart: any;
+  private readonly API_URL = 'https://esp32-mongodb-idev3.onrender.com/api/leituras/Asquin'; 
 
-  constructor(private api: Api) {}
+  chart: any;
+  dataSelecionada: string = ''; // Sempre no formato yyyy-MM-dd
+  
+  todosDados: RegistroAgua[] = [];
+  dados: RegistroAgua[] = [];
+  ultimo: RegistroAgua | null = null;
+
+  constructor(private http: HttpClient) {}
 
   ngOnInit() {
-    this.carregarDados();
+    this.buscarDadosDaApi(); 
   }
 
-  converterDataBRparaDate(dataBR: string): Date | null {
-    try {
-      const [data, hora] = dataBR.split(',');
-      const [dia, mes, ano] = data.trim().split('/').map(Number);
-      const [h, m, s] = hora.trim().split(':').map(Number);
-      // Nota: o mês é 0-indexado no JavaScript Date (janeiro=0)
-      return new Date(ano, mes - 1, dia, h, m, s); 
-    } catch (e) {
-      console.error("Erro ao converter data:", dataBR);
-      return null;
-    }
+  ngAfterViewInit() {
+    setTimeout(() => {
+      this.criarGrafico();
+    }, 100);
   }
 
-  carregarDados() {
-    this.api.getSensores().subscribe({
-      next: (res) => {
-        // AQUI ESTÁ A IMPRESSÃO NO CONSOLE!
-        console.log("Dados brutos da API:", res); 
-        
-        this.dados = res.map((item: any) => ({
-          ...item,
-          // Agora, estamos usando item.PH para o valor, e o timestamp convertido
-          timestampConvertido: this.converterDataBRparaDate(item.timestamp) 
-        }));
-        // O último elemento continua sendo o primeiro no array (assumindo que está ordenado do mais recente para o mais antigo)
-        this.ultimo = this.dados[0]; 
-        this.gerarGrafico();
+  buscarDadosDaApi() {
+    console.log('Buscando dados da API...');
+    
+    this.http.get<any[]>(this.API_URL).subscribe({
+      next: (resposta) => {
+        console.log('Dados recebidos (Brutos):', resposta);
+
+        this.todosDados = resposta.map(item => {
+          let dataObj: Date;
+
+          // CORREÇÃO CRÍTICA: Parser manual para formato "DD/MM/YYYY, HH:mm:ss"
+          // Isso resolve o problema de datas inválidas em navegadores móveis/safari
+          try {
+            if (typeof item.timestamp === 'string' && item.timestamp.includes('/')) {
+                // Divide "03/12/2025, 10:01:54" em partes
+                const partesGlobal = item.timestamp.split(','); // ["03/12/2025", " 10:01:54"]
+                const partesData = partesGlobal[0].trim().split('/'); // ["03", "12", "2025"]
+                
+                // Trata o horário se existir
+                let hora = 0, minuto = 0, segundo = 0;
+                if (partesGlobal.length > 1) {
+                    const partesHora = partesGlobal[1].trim().split(':');
+                    hora = parseInt(partesHora[0]) || 0;
+                    minuto = parseInt(partesHora[1]) || 0;
+                    segundo = parseInt(partesHora[2]) || 0;
+                }
+
+                // Cria a data: Ano, Mês (0-11), Dia, Hora, Min, Seg
+                // Nota: Mês em JS começa em 0 (Janeiro), por isso subtraímos 1
+                dataObj = new Date(
+                    parseInt(partesData[2]), 
+                    parseInt(partesData[1]) - 1, 
+                    parseInt(partesData[0]),
+                    hora, minuto, segundo
+                );
+            } else {
+                // Tenta formato padrão se não tiver barra
+                dataObj = new Date(item.timestamp);
+            }
+          } catch (e) {
+            console.warn('Erro ao converter data:', item.timestamp);
+            dataObj = new Date(); // Fallback para agora
+          }
+          
+          // Verificação final de segurança
+          if (isNaN(dataObj.getTime())) {
+             dataObj = new Date(); 
+          }
+
+          return {
+            id: item.id || 0,
+            PH: Number(item.PH),
+            timestamp: item.timestamp,
+            timestampConvertido: dataObj
+          };
+        });
+
+        // Ordena do mais recente para o mais antigo
+        this.todosDados.sort((a, b) => b.timestampConvertido.getTime() - a.timestampConvertido.getTime());
+
+        this.inicializarVisualizacao();
       },
-      error: (err) => {
-        console.error("Erro ao carregar dados:", err);
+      error: (erro) => {
+        console.error('Erro ao buscar dados:', erro);
       }
     });
+  }
+
+  // Função auxiliar para garantir formato yyyy-MM-dd (compatível com input date)
+  private formatarDataParaInput(data: Date): string {
+    const ano = data.getFullYear();
+    // getMonth() retorna 0-11, então somamos +1 e garantimos 2 dígitos com padStart
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  inicializarVisualizacao() {
+    if (this.todosDados.length > 0) {
+       // Pega a data do registro mais recente e converte para string correta
+       const dataMaisRecente = this.todosDados[0].timestampConvertido;
+       this.dataSelecionada = this.formatarDataParaInput(dataMaisRecente);
+       console.log('Data inicial selecionada:', this.dataSelecionada);
+    } else {
+       this.dataSelecionada = this.formatarDataParaInput(new Date());
+    }
+    
+    this.filtrarPorData();
+  }
+
+  // NOVA FUNÇÃO: Permite navegar entre dias (Ex: alterarData(-1) volta um dia)
+  alterarData(dias: number) {
+    if (!this.dataSelecionada) return;
+
+    const partes = this.dataSelecionada.split('-');
+    // Cria data em hora local para evitar problemas de fuso
+    const dataAtual = new Date(
+      parseInt(partes[0]), 
+      parseInt(partes[1]) - 1, 
+      parseInt(partes[2])
+    );
+
+    // Adiciona ou subtrai dias
+    dataAtual.setDate(dataAtual.getDate() + dias);
+    
+    // Atualiza a seleção e re-filtra
+    this.dataSelecionada = this.formatarDataParaInput(dataAtual);
+    this.filtrarPorData();
   }
 
   filtrarPorData() {
-    if (!this.dataSelecionada) return;
-    
-    this.api.getSensoresPorData(this.dataSelecionada).subscribe({
-      next: (res) => {
-        this.dados = res.map((item: any) => ({
-          ...item,
-          timestampConvertido: this.converterDataBRparaDate(item.timestamp)
-        }));
-        this.ultimo = this.dados[0];
-        this.gerarGrafico();
-      },
-      error: (err) => {
-        console.error("Erro ao filtrar dados:", err);
-      }
-    });
-  }
+    console.log('Filtrando por data (YYYY-MM-DD):', this.dataSelecionada);
 
-  gerarGrafico() {
-    if (this.chart) {
-      this.chart.destroy();
+    if (!this.dataSelecionada) {
+      this.dados = [...this.todosDados];
+    } else {
+      this.dados = this.todosDados.filter(item => {
+        // Converte a data do item para o mesmo formato do input para comparar apenas o dia
+        const dataItemString = this.formatarDataParaInput(item.timestampConvertido);
+        return dataItemString === this.dataSelecionada;
+      });
     }
 
-    const labels = this.dados.map(d => 
-      d.timestampConvertido?.toLocaleTimeString('pt-BR', { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      }) ?? ''
-    );
+    // Atualiza o card de destaque
+    this.ultimo = this.dados.length > 0 ? this.dados[0] : null;
 
-    // Mapeando apenas o valor de PH para o gráfico
-    const phValues = this.dados.map(d => d.PH); 
+    if (this.chart) {
+      this.atualizarGrafico();
+    }
+  }
 
-    // Cores Azul (PH) 
-    const azulPrincipal = '#4a90e2';
+  criarGrafico() {
+    if (!this.graficoCanvas) return;
 
-    this.chart = new Chart(this.graficoCanvas.nativeElement, {
+    const ctx = this.graficoCanvas.nativeElement.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(59, 130, 246, 0.5)');
+    gradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+    const config: ChartConfiguration = {
       type: 'line',
       data: {
-        labels,
-        datasets: [
-          {
-            label: 'PH da Água', // Rótulo atualizado
-            data: phValues,
-            borderWidth: 3,
-            tension: 0.4,
-            borderColor: azulPrincipal, 
-            backgroundColor: 'rgba(74, 144, 226, 0.15)',
-            pointBackgroundColor: azulPrincipal,
-            pointBorderColor: '#fff',
-            pointBorderWidth: 2,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            fill: true
-          }
-        ],
+        labels: [],
+        datasets: [{
+          label: 'Nível de PH',
+          data: [],
+          borderColor: '#3b82f6',
+          backgroundColor: gradient,
+          borderWidth: 3,
+          pointBackgroundColor: '#fff',
+          pointBorderColor: '#2563eb',
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          fill: true,
+          tension: 0.4
+        }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: {
-            display: true,
-            position: 'top',
-            labels: {
-              color: '#2d3748',
-              font: {
-                size: 13,
-                weight: 600
-              },
-              padding: 15,
-              usePointStyle: true,
-              pointStyle: 'circle'
-            }
-          },
+          legend: { display: false },
           tooltip: {
-            backgroundColor: 'rgba(45, 55, 72, 0.95)',
+            backgroundColor: '#1e293b',
             titleColor: '#fff',
-            bodyColor: '#fff',
-            padding: 12,
+            bodyColor: '#cbd5e1',
+            padding: 10,
             cornerRadius: 8,
-            displayColors: true,
-            boxPadding: 6
+            displayColors: false
           }
         },
         scales: {
           x: {
-            grid: {
-              display: false
-            },
-            ticks: {
-              color: '#718096',
-              font: {
-                size: 11
-              }
-            }
+            grid: { display: false },
+            ticks: { color: '#64748b', font: { size: 10 } }
           },
           y: {
-            grid: {
-              color: 'rgba(0, 0, 0, 0.05)'
-            },
-            ticks: {
-              color: '#718096',
-              font: {
-                size: 11
-              },
-              padding: 8
-            },
-            border: {
-              display: false
-            }
+            beginAtZero: false,
+            suggestedMin: 5,
+            suggestedMax: 10,
+            grid: { color: '#f1f5f9', borderDash: [5, 5] } as any,
+            ticks: { color: '#64748b' }
           }
-        },
-        interaction: {
-          intersect: false,
-          mode: 'index'
         }
-      },
+      }
+    };
+
+    this.chart = new Chart(ctx, config);
+    // Tenta atualizar se já tiver dados
+    if (this.dados.length > 0) {
+      this.atualizarGrafico();
+    }
+  }
+
+  atualizarGrafico() {
+    // Inverte para cronológico (esquerda antigo -> direita novo)
+    const dadosCronologicos = [...this.dados].reverse();
+
+    const labels = dadosCronologicos.map(d => {
+      return d.timestampConvertido.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     });
+
+    const valores = dadosCronologicos.map(d => d.PH);
+
+    this.chart.data.labels = labels;
+    this.chart.data.datasets[0].data = valores;
+    this.chart.update();
   }
 }

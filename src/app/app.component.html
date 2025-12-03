@@ -1,15 +1,29 @@
 <ion-app>
-  <ion-header>
-    <ion-toolbar class="water-toolbar">
-      <ion-title class="toolbar-title">
+  <!-- HEADER FIXO NO TOPO -->
+  <ion-header class="ion-no-border">
+    <ion-toolbar class="glass-toolbar">
+      <ion-title class="brand-title">
         💧 PurifyDashboard
       </ion-title>
     </ion-toolbar>
   </ion-header>
 
-  <ion-router-outlet></ion-router-outlet>
+  <!-- ÁREA DE ROLAGEM GLOBAL 
+       Envolve as páginas e o footer. É AQUI que o scroll acontece. -->
+  <div class="main-scroll-container">
+    
+    <!-- Onde suas páginas (Home/Dashboard) são carregadas -->
+    <div class="page-wrapper">
+      <ion-router-outlet></ion-router-outlet>
+    </div>
 
-  <ion-footer class="water-footer">
-    <p style="margin: 0;">Sistema de Monitoramento de Qualidade da Água • © 2025</p>
-  </ion-footer>
+    <!-- FOOTER (Agora ele é empurrado pelo conteúdo acima) -->
+    <footer class="modern-footer">
+      <div class="footer-content">
+        <p class="copyright">Sistema de Monitoramento de Qualidade da Água</p>
+        <p class="year">© 2025 Purify</p>
+      </div>
+    </footer>
+    
+  </div>
 </ion-app>

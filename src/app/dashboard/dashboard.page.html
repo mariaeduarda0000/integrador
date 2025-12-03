@@ -1,52 +1,87 @@
-<ion-content class="water-background ion-padding">
+<!-- REMOVIDO: <ion-content>. Usamos uma div simples agora. -->
+<div class="dashboard-container">
   
+  <!-- CABEÇALHO DA PÁGINA -->
+  <div class="page-header">
+    <h1>Visão Geral</h1>
+    <p>Monitoramento em tempo real</p>
+  </div>
+
   <!-- CALENDÁRIO MODERNO -->
-  <ion-card class="date-picker-card">
-    <ion-item lines="none" class="transparent-item">
-      <ion-label class="date-label">📅 Selecionar Data</ion-label>
+  <div class="section-card date-card">
+    <div class="card-icon">📅</div>
+    <div class="card-content">
+      <label>Data de Análise</label>
       <input 
         type="date" 
-        class="date-input"
+        class="custom-date-input"
         [(ngModel)]="dataSelecionada" 
         (change)="filtrarPorData()"
-        placeholder="Escolha uma data"
       />
-    </ion-item>
-  </ion-card>
+    </div>
+  </div>
 
-  <!-- CARDS DE INFORMAÇÃO -->
-  <ion-grid>
-    <ion-row class="cards-container">
-      <!-- MUDANÇA: Agora exibe apenas o PH -->
-      <ion-col size="12" size-md="6" class="ion-no-padding">
-        <ion-card class="info-card">
-          <h2>PH da Água</h2>
-          <p>{{ ultimo?.PH || '--' }} <span style="font-size: 0.9rem;">PH</span></p>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+  <!-- DESTAQUE DO PH -->
+  <div class="ph-highlight-grid">
+    <div class="ph-card main-highlight">
+      <div class="ph-circle">
+        <!-- Uso do operador || para fallback visual -->
+        <span class="ph-value">{{ ultimo?.PH || '--' }}</span>
+        <span class="ph-unit">PH</span>
+      </div>
+      
+      <div class="ph-status">
+        <!-- CORREÇÃO DO ERRO TS2532: 
+             Usamos *ngIf="ultimo" para garantir que o objeto existe.
+             Dentro deste bloco, o Angular sabe que 'ultimo' não é nulo,
+             então podemos acessar .PH sem erros de compilação. -->
+        <ng-container *ngIf="ultimo; else semDados">
+          <span class="status-badge" [class.danger]="ultimo.PH < 6 || ultimo.PH > 8">
+            {{ (ultimo.PH >= 6 && ultimo.PH <= 8) ? 'Estável' : 'Atenção' }}
+          </span>
+        </ng-container>
+
+        <!-- Template para quando não houver dados -->
+        <ng-template #semDados>
+           <span class="status-badge" style="background-color: #e2e8f0; color: #64748b;">
+             Aguardando
+           </span>
+        </ng-template>
+        
+        <p>Medição Atual</p>
+      </div>
+    </div>
+  </div>
 
   <!-- GRÁFICO -->
-  <ion-card class="chart-card">
-    <h3>📈 Histórico de Medições do PH</h3>
+  <div class="section-card chart-section">
+    <div class="section-header">
+      <h3>📈 Tendência do PH</h3>
+    </div>
     <div class="chart-wrapper">
       <canvas #graficoCanvas></canvas>
     </div>
-  </ion-card>
+  </div>
 
   <!-- LISTA DE REGISTROS -->
-  <h3 class="registros-header">Registros Detalhados</h3>
-  
-  <ion-card *ngFor="let item of dados" class="registro-card">
-    <ion-item lines="none" class="transparent-item">
-      <ion-label>
-        <!-- MUDANÇA: Exibindo apenas o PH -->
-        <p><strong>PH:</strong> {{ item.PH }}</p>
-        <!-- Mantendo a correção anterior do DatePipe -->
-        <p><strong>Horário:</strong> {{ item.timestampConvertido | date:'dd/MM/yyyy • HH:mm' }}</p>
-      </ion-label>
-    </ion-item>
-  </ion-card>
+  <div class="records-section">
+    <h3>Últimos Registros</h3>
+    
+    <div class="record-list">
+      <div *ngFor="let item of dados" class="record-item">
+        <div class="record-icon">💧</div>
+        <div class="record-info">
+          <span class="record-ph">PH <strong>{{ item.PH }}</strong></span>
+          <span class="record-time">{{ item.timestampConvertido | date:'dd MMM • HH:mm' }}</span>
+        </div>
+        <div class="record-status"></div>
+      </div>
 
-</ion-content>
+      <!-- Mensagem amigável quando a lista está vazia -->
+      <div *ngIf="dados.length === 0" style="text-align: center; padding: 20px; color: #94a3b8; font-size: 0.9rem;">
+        Nenhum registro encontrado para esta data.
+      </div>
+    </div>
+  </div>
+
+</div>

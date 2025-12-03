@@ -1,32 +1,127 @@
+/* --- LAYOUT GLOBAL (CORREÇÃO DE SCROLL) --- */
+ion-app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f7fa;
+  overflow: hidden; /* O app em si não rola, quem rola é o container interno */
+}
+
+/* Header Fixo */
 ion-header {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  position: relative;
+  z-index: 100;
+  flex-shrink: 0; /* Impede que o header seja esmagado */
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+
+  .glass-toolbar {
+    --background: #ffffff;
+    --color: #1a3b5d;
+    padding: 8px 0;
+  }
+
+  .brand-title {
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #4a90e2;
+    letter-spacing: -0.5px;
+
+    .brand-bold {
+      font-weight: 800;
+      color: #1e40af;
+    }
+  }
 }
 
-.water-toolbar {
-  // Novo azul claro simples e sem roxo
-  --background: #4a90e2; 
-  --color: #fff;
-  padding: 8px 0;
+/* CONTAINER DE ROLAGEM MÁGICO 
+  Este elemento ocupa todo o espaço restante e gerencia o scroll.
+  O Footer fica dentro dele, no final.
+*/
+.main-scroll-container {
+  flex: 1;                 /* Ocupa o espaço restante altura */
+  overflow-y: auto;        /* Habilita rolagem vertical */
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;  /* Conteúdo em cima, Footer embaixo */
+  position: relative;
+  
+  /* Rolagem suave */
+  scroll-behavior: smooth; 
+  -webkit-overflow-scrolling: touch;
 }
 
-.toolbar-title {
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+/* Wrapper para as páginas */
+.page-wrapper {
+  flex: 1 0 auto; /* Cresce para ocupar espaço, mas não encolhe (flex-shrink 0) */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
-.water-footer {
-  // Cor de fundo do rodapé
-  background: #4a90e2;
-  color: rgba(255, 255, 255, 0.9);
-  padding: 16px;
-  font-size: 0.85rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+/* --- HACK CRUCIAL PARA IONIC WEB (FORÇA BRUTA) --- */
+/* Isso desativa o sistema de posicionamento absoluto do Ionic */
+ion-router-outlet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  position: relative;
+  contain: none !important;
+}
+
+::ng-deep {
+  /* Força a página interna a ser um bloco normal que empurra o footer */
+  ion-router-outlet > .ion-page {
+    position: relative !important;
+    display: block !important;
+    height: auto !important;
+    min-height: auto !important;
+    contain: none !important;
+    transform: none !important;
+    z-index: auto !important;
+    padding-bottom: 20px; /* Espaço extra antes do footer */
+  }
+
+  /* Garante que o ion-content (se usado) não prenda o scroll */
+  ion-content {
+    --overflow: visible !important;
+    height: auto !important;
+    min-height: auto !important;
+    display: block !important;
+    contain: none !important;
+  }
+}
+
+/* --- FOOTER MODERNO (NÃO FIXO) --- */
+.modern-footer {
+  /* flex-shrink: 0 garante que o footer mantenha seu tamanho e não suma */
+  flex-shrink: 0; 
+  margin-top: auto; /* Empurra para o fundo se houver pouco conteúdo */
+  
+  background: #1e293b;
+  color: #94a3b8;
+  padding: 30px 20px;
   text-align: center;
-}
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  z-index: 10;
 
-.water-background {
-  // Fundo suave e aconchegante
-  --ion-background-color: #f0f7ff; 
-  background: #f0f7ff;
+  .footer-content {
+    max-width: 600px;
+    margin: 0 auto;
+
+    .copyright {
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+
+    .year {
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+  }
 }
