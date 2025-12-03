@@ -1,17 +1,32 @@
+ion-header {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
 .water-toolbar {
-  --background: linear-gradient(135deg, #2a93ff, #1c70d8);
-  color: #fff;
-  font-weight: bold;
-  text-align: center;
+  // Novo azul claro simples e sem roxo
+  --background: #4a90e2; 
+  --color: #fff;
+  padding: 8px 0;
+}
+
+.toolbar-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
 
 .water-footer {
-  background: #1c70d8;
-  color: #fff;
+  // Cor de fundo do rodapé
+  background: #4a90e2;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 16px;
+  font-size: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   text-align: center;
-  padding: 10px;
 }
 
 .water-background {
-  background: linear-gradient(180deg, #e2f4ff, #b7e5ff);
+  // Fundo suave e aconchegante
+  --ion-background-color: #f0f7ff; 
+  background: #f0f7ff;
 }

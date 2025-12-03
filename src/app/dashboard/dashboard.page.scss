@@ -1,43 +1,176 @@
-.water-background {
-  background: linear-gradient(180deg, #dff3ff, #b8e7ff);
+// Fundo principal suave
+ion-content {
+  --ion-background-color: #f0f7ff;
 }
 
-.glass-card {
-  backdrop-filter: blur(14px);
-  background: rgba(255, 255, 255, 0.4);
-  border-radius: 18px;
-  padding: 12px;
-  margin-bottom: 20px;
+// Item transparente para envolver conteúdo
+.transparent-item {
+  --background: transparent;
+  --padding-start: 0;
+  --inner-padding-end: 0;
 }
 
+// Card do Calendário
+.date-picker-card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  margin-bottom: 24px;
+  border: 1px solid #e0e7ef;
+  padding: 12px; // Ajustado para melhor espaçamento interno
+}
+
+.date-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #4a90e2; // Azul principal
+  margin-bottom: 8px;
+  display: block;
+}
+
+.date-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 1rem;
+  border: 1px solid #cce0f2;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #2d3748;
+  font-family: inherit;
+  transition: all 0.3s ease;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: #3b82f6; // Azul de destaque
+    box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    color: #4a90e2;
+  }
+}
+
+// Cards de informação
 .cards-container {
-  display: flex;
-  flex-direction: row;
-  gap: 12px;
-  justify-content: space-between;
+  gap: 0; // O gap será controlado pelas margens das colunas
+  margin-bottom: 24px;
+}
+
+ion-col {
+  padding: 8px; // Adiciona espaçamento entre as colunas (cards)
 }
 
 .info-card {
-  flex: 1;
-  padding: 16px;
+  // Novo fundo azul vibrante e simples
+  background: linear-gradient(135deg, #4a90e2 0%, #3b82f6 100%);
+  border-radius: 12px;
+  padding: 24px 20px;
   text-align: center;
-  background: linear-gradient(135deg, #2a93ff88, #1c70d888);
-  color: #fff;
-  border-radius: 18px;
+  box-shadow: 0 4px 20px rgba(74, 144, 226, 0.3);
+  margin: 0; // Garante que não haja margem extra do ion-card
+
+  h2 {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 0 0 8px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  p {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+    line-height: 1.2;
+  }
 }
 
+// Card do gráfico
 .chart-card {
+  background: #ffffff;
+  border-radius: 12px;
   padding: 20px;
-  border-radius: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e0e7ef;
+
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #2d3748;
+    margin: 0 0 20px 0;
+  }
 }
 
+.chart-wrapper {
+  position: relative;
+  height: 300px;
+  width: 100%;
+}
+
+// Cards de registro
 .registro-card {
-  padding: 12px;
-  border-radius: 16px;
+  background: #ffffff;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  border-left: 4px solid #4a90e2; // Linha azul de destaque
+  padding: 0; // Remove padding do card, o item cuidará disso
+
+  p {
+    margin: 4px 0;
+    font-size: 0.95rem;
+    color: #4a5568;
+
+    strong {
+      color: #2d3748;
+      font-weight: 600;
+    }
+  }
 }
 
+.registros-header {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #2d3748;
+  margin: 24px 0 16px 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '📋'; // Mudança de emoji para algo menos técnico
+    font-size: 1.2rem;
+  }
+}
+
+// Responsividade
 @media (max-width: 600px) {
-  .cards-container {
-    flex-direction: column;
+  ion-col {
+    padding: 6px; // Menos padding em telas pequenas
+  }
+
+  .info-card {
+    padding: 20px 16px;
+
+    h2 {
+      font-size: 0.85rem;
+    }
+
+    p {
+      font-size: 1.5rem;
+    }
+  }
+
+  .chart-wrapper {
+    height: 250px;
+  }
+
+  .chart-card {
+    padding: 16px;
   }
 }

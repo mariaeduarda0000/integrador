@@ -1,36 +1,57 @@
 <ion-content class="water-background ion-padding">
-
-  <!-- DATA PICKER -->
-  <ion-card class="glass-card">
-    <ion-item lines="none">
-      <ion-label>Selecionar data</ion-label>
-      <input type="date" [(ngModel)]="dataSelecionada" (change)="filtrarPorData()"/>
+  
+  <!-- CALENDÁRIO MODERNO -->
+  <ion-card class="date-picker-card">
+    <ion-item lines="none" class="transparent-item">
+      <ion-label class="date-label">📅 Selecionar Data</ion-label>
+      <input 
+        type="date" 
+        class="date-input"
+        [(ngModel)]="dataSelecionada" 
+        (change)="filtrarPorData()"
+        placeholder="Escolha uma data"
+      />
     </ion-item>
   </ion-card>
 
-  <!-- CARDS DO DIA -->
-  <div class="cards-container">
-    <ion-card class="info-card">
-      <h2>Alcalinidade</h2>
-      <p>{{ ultimo?.alcalinidade || '--' }} ppm</p>
-    </ion-card>
-
-    <ion-card class="info-card">
-      <h2>Resíduos</h2>
-      <p>{{ ultimo?.residuos || '--' }} mg/L</p>
-    </ion-card>
-  </div>
-
-  <!-- GRAFICO -->
-  <ion-card class="glass-card chart-card">
-    <canvas #graficoCanvas></canvas>
+  <!-- CARDS DE INFORMAÇÃO -->
+  <ion-grid>
+    <ion-row class="cards-container">
+      <ion-col size="6" size-md="3" class="ion-no-padding">
+        <ion-card class="info-card">
+          <h2>Alcalinidade</h2>
+          <p>{{ ultimo?.alcalinidade || '--' }} <span style="font-size: 0.9rem;">ppm</span></p>
+        </ion-card>
+      </ion-col>
+      
+      <ion-col size="6" size-md="3" class="ion-no-padding">
+        <ion-card class="info-card">
+          <h2>Resíduos</h2>
+          <p>{{ ultimo?.residuos || '--' }} <span style="font-size: 0.9rem;">mg/L</span></p>
+        </ion-card>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+  <!-- GRÁFICO -->
+  <ion-card class="chart-card">
+    <h3>📈 Histórico de Medições</h3>
+    <div class="chart-wrapper">
+      <canvas #graficoCanvas></canvas>
+    </div>
   </ion-card>
 
   <!-- LISTA DE REGISTROS -->
+  <h3 class="registros-header">Registros Detalhados</h3>
+  
   <ion-card *ngFor="let item of dados" class="registro-card">
-    <p><strong>Alcalinidade:</strong> {{ item.alcalinidade }}</p>
-    <p><strong>Resíduos:</strong> {{ item.residuos }}</p>
-    <p><strong>Horário:</strong> {{ item.timestamp | date:'dd/MM HH:mm' }}</p>
+    <ion-item lines="none" class="transparent-item">
+      <ion-label>
+        <p><strong>Alcalinidade:</strong> {{ item.alcalinidade }} ppm</p>
+        <p><strong>Resíduos:</strong> {{ item.residuos }} mg/L</p>
+        <!-- CORRIGIDO AQUI: Usando timestampConvertido que é um objeto Date válido. -->
+        <p><strong>Horário:</strong> {{ item.timestampConvertido | date:'dd/MM/yyyy • HH:mm' }}</p>
+      </ion-label>
+    </ion-item>
   </ion-card>
 
 </ion-content>
