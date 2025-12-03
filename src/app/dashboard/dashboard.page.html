@@ -17,24 +17,19 @@
   <!-- CARDS DE INFORMAÇÃO -->
   <ion-grid>
     <ion-row class="cards-container">
-      <ion-col size="6" size-md="3" class="ion-no-padding">
+      <!-- MUDANÇA: Agora exibe apenas o PH -->
+      <ion-col size="12" size-md="6" class="ion-no-padding">
         <ion-card class="info-card">
-          <h2>Alcalinidade</h2>
-          <p>{{ ultimo?.alcalinidade || '--' }} <span style="font-size: 0.9rem;">ppm</span></p>
-        </ion-card>
-      </ion-col>
-      
-      <ion-col size="6" size-md="3" class="ion-no-padding">
-        <ion-card class="info-card">
-          <h2>Resíduos</h2>
-          <p>{{ ultimo?.residuos || '--' }} <span style="font-size: 0.9rem;">mg/L</span></p>
+          <h2>PH da Água</h2>
+          <p>{{ ultimo?.PH || '--' }} <span style="font-size: 0.9rem;">PH</span></p>
         </ion-card>
       </ion-col>
     </ion-row>
   </ion-grid>
+
   <!-- GRÁFICO -->
   <ion-card class="chart-card">
-    <h3>📈 Histórico de Medições</h3>
+    <h3>📈 Histórico de Medições do PH</h3>
     <div class="chart-wrapper">
       <canvas #graficoCanvas></canvas>
     </div>
@@ -46,9 +41,9 @@
   <ion-card *ngFor="let item of dados" class="registro-card">
     <ion-item lines="none" class="transparent-item">
       <ion-label>
-        <p><strong>Alcalinidade:</strong> {{ item.alcalinidade }} ppm</p>
-        <p><strong>Resíduos:</strong> {{ item.residuos }} mg/L</p>
-        <!-- CORRIGIDO AQUI: Usando timestampConvertido que é um objeto Date válido. -->
+        <!-- MUDANÇA: Exibindo apenas o PH -->
+        <p><strong>PH:</strong> {{ item.PH }}</p>
+        <!-- Mantendo a correção anterior do DatePipe -->
         <p><strong>Horário:</strong> {{ item.timestampConvertido | date:'dd/MM/yyyy • HH:mm' }}</p>
       </ion-label>
     </ion-item>

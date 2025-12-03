@@ -29,7 +29,8 @@ export class DashboardPage implements OnInit {
       const [data, hora] = dataBR.split(',');
       const [dia, mes, ano] = data.trim().split('/').map(Number);
       const [h, m, s] = hora.trim().split(':').map(Number);
-      return new Date(ano, mes - 1, dia, h, m, s);
+      // Nota: o mês é 0-indexado no JavaScript Date (janeiro=0)
+      return new Date(ano, mes - 1, dia, h, m, s); 
     } catch (e) {
       console.error("Erro ao converter data:", dataBR);
       return null;
@@ -37,26 +38,41 @@ export class DashboardPage implements OnInit {
   }
 
   carregarDados() {
-    this.api.getSensores().subscribe((res) => {
-      this.dados = res.map((item: any) => ({
-        ...item,
-        timestampConvertido: this.converterDataBRparaDate(item.timestamp)
-      }));
-      this.ultimo = this.dados[0];
-      this.gerarGrafico();
+    this.api.getSensores().subscribe({
+      next: (res) => {
+        // AQUI ESTÁ A IMPRESSÃO NO CONSOLE!
+        console.log("Dados brutos da API:", res); 
+        
+        this.dados = res.map((item: any) => ({
+          ...item,
+          // Agora, estamos usando item.PH para o valor, e o timestamp convertido
+          timestampConvertido: this.converterDataBRparaDate(item.timestamp) 
+        }));
+        // O último elemento continua sendo o primeiro no array (assumindo que está ordenado do mais recente para o mais antigo)
+        this.ultimo = this.dados[0]; 
+        this.gerarGrafico();
+      },
+      error: (err) => {
+        console.error("Erro ao carregar dados:", err);
+      }
     });
   }
 
   filtrarPorData() {
     if (!this.dataSelecionada) return;
     
-    this.api.getSensoresPorData(this.dataSelecionada).subscribe((res) => {
-      this.dados = res.map((item: any) => ({
-        ...item,
-        timestampConvertido: this.converterDataBRparaDate(item.timestamp)
-      }));
-      this.ultimo = this.dados[0];
-      this.gerarGrafico();
+    this.api.getSensoresPorData(this.dataSelecionada).subscribe({
+      next: (res) => {
+        this.dados = res.map((item: any) => ({
+          ...item,
+          timestampConvertido: this.converterDataBRparaDate(item.timestamp)
+        }));
+        this.ultimo = this.dados[0];
+        this.gerarGrafico();
+      },
+      error: (err) => {
+        console.error("Erro ao filtrar dados:", err);
+      }
     });
   }
 
@@ -72,12 +88,11 @@ export class DashboardPage implements OnInit {
       }) ?? ''
     );
 
-    const alcalinidade = this.dados.map(d => d.alcalinidade);
-    const residuos = this.dados.map(d => d.residuos);
+    // Mapeando apenas o valor de PH para o gráfico
+    const phValues = this.dados.map(d => d.PH); 
 
-    // Cores Azul (Alcalinidade) e Ciano/Verde (Resíduos)
+    // Cores Azul (PH) 
     const azulPrincipal = '#4a90e2';
-    const cianoSecundario = '#06b6d4';
 
     this.chart = new Chart(this.graficoCanvas.nativeElement, {
       type: 'line',
@@ -85,27 +100,13 @@ export class DashboardPage implements OnInit {
         labels,
         datasets: [
           {
-            label: 'Alcalinidade (ppm)',
-            data: alcalinidade,
+            label: 'PH da Água', // Rótulo atualizado
+            data: phValues,
             borderWidth: 3,
             tension: 0.4,
-            borderColor: azulPrincipal, // Novo azul
+            borderColor: azulPrincipal, 
             backgroundColor: 'rgba(74, 144, 226, 0.15)',
             pointBackgroundColor: azulPrincipal,
-            pointBorderColor: '#fff',
-            pointBorderWidth: 2,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            fill: true
-          },
-          {
-            label: 'Resíduos (mg/L)',
-            data: residuos,
-            borderWidth: 3,
-            tension: 0.4,
-            borderColor: cianoSecundario, // Novo ciano/verde
-            backgroundColor: 'rgba(6, 182, 212, 0.15)',
-            pointBackgroundColor: cianoSecundario,
             pointBorderColor: '#fff',
             pointBorderWidth: 2,
             pointRadius: 4,
