@@ -41,7 +41,18 @@ export class DashboardPage implements OnInit, AfterViewInit {
     }, 100);
   }
 
-  buscarDadosDaApi() {
+  // MÉTODO NECESSÁRIO NO TS PARA O HTML FUNCIONAR
+  handleRefresh(event: any) {
+    console.log('Iniciando Pull-to-Refresh...');
+    this.buscarDadosDaApi(() => {
+      // Completa o evento de refresh, parando o spinner
+      event.target.complete();
+      console.log('Refresh completo.');
+    });
+  }
+
+  // Função buscarDadosDaApi modificada para aceitar um callback de conclusão
+  buscarDadosDaApi(onComplete?: () => void) {
     console.log('Buscando dados da API...');
     
     this.http.get<any[]>(this.API_URL).subscribe({
@@ -51,15 +62,12 @@ export class DashboardPage implements OnInit, AfterViewInit {
         this.todosDados = resposta.map(item => {
           let dataObj: Date;
 
-          // CORREÇÃO CRÍTICA: Parser manual para formato "DD/MM/YYYY, HH:mm:ss"
-          // Isso resolve o problema de datas inválidas em navegadores móveis/safari
+          // Parser manual para formato "DD/MM/YYYY, HH:mm:ss"
           try {
             if (typeof item.timestamp === 'string' && item.timestamp.includes('/')) {
-                // Divide "03/12/2025, 10:01:54" em partes
-                const partesGlobal = item.timestamp.split(','); // ["03/12/2025", " 10:01:54"]
-                const partesData = partesGlobal[0].trim().split('/'); // ["03", "12", "2025"]
+                const partesGlobal = item.timestamp.split(','); 
+                const partesData = partesGlobal[0].trim().split('/'); 
                 
-                // Trata o horário se existir
                 let hora = 0, minuto = 0, segundo = 0;
                 if (partesGlobal.length > 1) {
                     const partesHora = partesGlobal[1].trim().split(':');
@@ -68,8 +76,6 @@ export class DashboardPage implements OnInit, AfterViewInit {
                     segundo = parseInt(partesHora[2]) || 0;
                 }
 
-                // Cria a data: Ano, Mês (0-11), Dia, Hora, Min, Seg
-                // Nota: Mês em JS começa em 0 (Janeiro), por isso subtraímos 1
                 dataObj = new Date(
                     parseInt(partesData[2]), 
                     parseInt(partesData[1]) - 1, 
@@ -77,17 +83,15 @@ export class DashboardPage implements OnInit, AfterViewInit {
                     hora, minuto, segundo
                 );
             } else {
-                // Tenta formato padrão se não tiver barra
                 dataObj = new Date(item.timestamp);
             }
           } catch (e) {
             console.warn('Erro ao converter data:', item.timestamp);
-            dataObj = new Date(); // Fallback para agora
+            dataObj = new Date(); 
           }
           
-          // Verificação final de segurança
           if (isNaN(dataObj.getTime())) {
-             dataObj = new Date(); 
+              dataObj = new Date(); 
           }
 
           return {
@@ -95,24 +99,27 @@ export class DashboardPage implements OnInit, AfterViewInit {
             PH: Number(item.PH),
             timestamp: item.timestamp,
             timestampConvertido: dataObj
-          };
+          } as RegistroAgua; 
         });
 
-        // Ordena do mais recente para o mais antigo
         this.todosDados.sort((a, b) => b.timestampConvertido.getTime() - a.timestampConvertido.getTime());
 
         this.inicializarVisualizacao();
+        if (onComplete) {
+          onComplete();
+        }
       },
       error: (erro) => {
         console.error('Erro ao buscar dados:', erro);
+        if (onComplete) {
+          onComplete(); // Garante que o spinner de refresh pare mesmo em caso de erro
+        }
       }
     });
   }
 
-  // Função auxiliar para garantir formato yyyy-MM-dd (compatível com input date)
   private formatarDataParaInput(data: Date): string {
     const ano = data.getFullYear();
-    // getMonth() retorna 0-11, então somamos +1 e garantimos 2 dígitos com padStart
     const mes = String(data.getMonth() + 1).padStart(2, '0');
     const dia = String(data.getDate()).padStart(2, '0');
     return `${ano}-${mes}-${dia}`;
@@ -120,33 +127,27 @@ export class DashboardPage implements OnInit, AfterViewInit {
 
   inicializarVisualizacao() {
     if (this.todosDados.length > 0) {
-       // Pega a data do registro mais recente e converte para string correta
-       const dataMaisRecente = this.todosDados[0].timestampConvertido;
-       this.dataSelecionada = this.formatarDataParaInput(dataMaisRecente);
-       console.log('Data inicial selecionada:', this.dataSelecionada);
+        const dataMaisRecente = this.todosDados[0].timestampConvertido;
+        this.dataSelecionada = this.formatarDataParaInput(dataMaisRecente);
     } else {
-       this.dataSelecionada = this.formatarDataParaInput(new Date());
+        this.dataSelecionada = this.formatarDataParaInput(new Date());
     }
     
     this.filtrarPorData();
   }
 
-  // NOVA FUNÇÃO: Permite navegar entre dias (Ex: alterarData(-1) volta um dia)
   alterarData(dias: number) {
     if (!this.dataSelecionada) return;
 
     const partes = this.dataSelecionada.split('-');
-    // Cria data em hora local para evitar problemas de fuso
     const dataAtual = new Date(
       parseInt(partes[0]), 
       parseInt(partes[1]) - 1, 
       parseInt(partes[2])
     );
 
-    // Adiciona ou subtrai dias
     dataAtual.setDate(dataAtual.getDate() + dias);
     
-    // Atualiza a seleção e re-filtra
     this.dataSelecionada = this.formatarDataParaInput(dataAtual);
     this.filtrarPorData();
   }
@@ -158,13 +159,11 @@ export class DashboardPage implements OnInit, AfterViewInit {
       this.dados = [...this.todosDados];
     } else {
       this.dados = this.todosDados.filter(item => {
-        // Converte a data do item para o mesmo formato do input para comparar apenas o dia
         const dataItemString = this.formatarDataParaInput(item.timestampConvertido);
         return dataItemString === this.dataSelecionada;
       });
     }
 
-    // Atualiza o card de destaque
     this.ultimo = this.dados.length > 0 ? this.dados[0] : null;
 
     if (this.chart) {
@@ -176,10 +175,10 @@ export class DashboardPage implements OnInit, AfterViewInit {
     if (!this.graficoCanvas) return;
 
     const ctx = this.graficoCanvas.nativeElement.getContext('2d');
-    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-    gradient.addColorStop(0, 'rgba(59, 130, 246, 0.5)');
-    gradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
-
+    
+    const backgroundColorFill = 'rgba(59, 130, 246, 0.3)'; 
+    const borderColorLine = '#3b82f6';
+    
     const config: ChartConfiguration = {
       type: 'line',
       data: {
@@ -187,14 +186,15 @@ export class DashboardPage implements OnInit, AfterViewInit {
         datasets: [{
           label: 'Nível de PH',
           data: [],
-          borderColor: '#3b82f6',
-          backgroundColor: gradient,
+          borderColor: borderColorLine, 
+          backgroundColor: backgroundColorFill, 
           borderWidth: 3,
           pointBackgroundColor: '#fff',
           pointBorderColor: '#2563eb',
           pointRadius: 4,
           pointHoverRadius: 6,
-          fill: true,
+          fill: 'start', 
+          spanGaps: true,
           tension: 0.4
         }]
       },
@@ -228,8 +228,9 @@ export class DashboardPage implements OnInit, AfterViewInit {
       }
     };
 
-    this.chart = new Chart(ctx, config);
-    // Tenta atualizar se já tiver dados
+    const canvasElement = this.graficoCanvas.nativeElement;
+    this.chart = new Chart(canvasElement, config);
+
     if (this.dados.length > 0) {
       this.atualizarGrafico();
     }

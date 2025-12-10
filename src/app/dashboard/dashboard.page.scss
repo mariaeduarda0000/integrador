@@ -103,13 +103,47 @@
         
         /* Ajuste para ícones invertidos em modo escuro se necessário */
         @media (prefers-color-scheme: dark) {
-           &::-webkit-calendar-picker-indicator {
-             filter: invert(1);
-           }
+            &::-webkit-calendar-picker-indicator {
+              filter: invert(1);
+            }
         }
       }
     }
   }
+  
+  /* --- CORREÇÃO: BOTÕES ANTERIOR/PRÓXIMO --- */
+  .date-navigation-controls {
+    display: flex;
+    justify-content: space-between; /* Coloca um botão em cada extremidade */
+    margin-top: -16px; /* Ajusta para cima, mais perto do date-card */
+    margin-bottom: 24px;
+    padding: 0 16px; 
+  }
+  
+  .nav-button {
+    background: none;
+    border: none;
+    color: var(--primary-blue); 
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+    
+    /* Garante que o ícone e o texto fiquem na mesma linha e alinhados */
+    .icon-text-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 4px; /* Espaçamento entre ícone e texto */
+    }
+  }
+  
+  .nav-button:hover {
+    background-color: rgba(59, 130, 246, 0.1);
+  }
+  /* --- FIM CORREÇÃO: BOTÕES ANTERIOR/PRÓXIMO --- */
+
 
   /* --- DESTAQUE PH (CÍRCULO) --- */
   .ph-highlight-grid {

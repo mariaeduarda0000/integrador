@@ -1,5 +1,9 @@
-<!-- REMOVIDO: <ion-content>. Usamos uma div simples agora. -->
 <div class="dashboard-container">
+  
+  <!-- CORREÇÃO: ion-refresher requer a função handleRefresh no TS -->
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
   
   <!-- CABEÇALHO DA PÁGINA -->
   <div class="page-header">
@@ -21,6 +25,22 @@
     </div>
   </div>
 
+  <!-- Botões de Navegação de Data - CORREÇÃO DE LAYOUT -->
+  <div class="date-navigation-controls">
+    <!-- Botão Anterior: Usando flexbox interno para alinhamento -->
+    <button (click)="alterarData(-1)" class="nav-button">
+        <span class="icon-text-wrapper">
+          <ion-icon name="chevron-back-outline"></ion-icon> Anterior
+        </span>
+    </button>
+    <!-- Botão Próximo: Usando flexbox interno para alinhamento -->
+    <button (click)="alterarData(1)" class="nav-button">
+        <span class="icon-text-wrapper">
+          Próximo <ion-icon name="chevron-forward-outline"></ion-icon>
+        </span>
+    </button>
+  </div>
+  
   <!-- DESTAQUE DO PH -->
   <div class="ph-highlight-grid">
     <div class="ph-card main-highlight">
@@ -31,10 +51,6 @@
       </div>
       
       <div class="ph-status">
-        <!-- CORREÇÃO DO ERRO TS2532: 
-             Usamos *ngIf="ultimo" para garantir que o objeto existe.
-             Dentro deste bloco, o Angular sabe que 'ultimo' não é nulo,
-             então podemos acessar .PH sem erros de compilação. -->
         <ng-container *ngIf="ultimo; else semDados">
           <span class="status-badge" [class.danger]="ultimo.PH < 6 || ultimo.PH > 8">
             {{ (ultimo.PH >= 6 && ultimo.PH <= 8) ? 'Estável' : 'Atenção' }}
